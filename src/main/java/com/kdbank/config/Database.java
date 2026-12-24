@@ -12,7 +12,7 @@ import java.sql.Statement;
 import java.util.Arrays;
 import java.util.List;
 
-/** Connection pool, plus one place that knows how to commit and roll back. */
+/** Connection pool for MySQL or Postgres, plus one place that knows how to commit and roll back. */
 public final class Database implements AutoCloseable {
 
     @FunctionalInterface
@@ -21,8 +21,10 @@ public final class Database implements AutoCloseable {
     }
 
     private final HikariDataSource pool;
+    private final boolean postgres;
 
     public Database(String driver, String url, String user, String password) {
+        postgres = isPostgres(url);
         HikariConfig cfg = new HikariConfig();
         cfg.setDriverClassName(driver);
         cfg.setJdbcUrl(url);
@@ -40,11 +42,17 @@ public final class Database implements AutoCloseable {
     }
 
     public static Database from(AppConfig config) {
+        String url = config.get("KDBANK_DB_URL", "jdbc:mysql://localhost:3306/kdbank");
+        String driver = isPostgres(url) ? "org.postgresql.Driver" : "com.mysql.cj.jdbc.Driver";
         return new Database(
-                config.get("KDBANK_DB_DRIVER", "com.mysql.cj.jdbc.Driver"),
-                config.get("KDBANK_DB_URL", "jdbc:mysql://localhost:3306/kdbank"),
+                config.get("KDBANK_DB_DRIVER", driver),
+                url,
                 config.require("KDBANK_DB_USER"),
                 config.require("KDBANK_DB_PASSWORD"));
+    }
+
+    private static boolean isPostgres(String url) {
+        return url.startsWith("jdbc:postgresql:");
     }
 
     /** Runs the work in one transaction: all of it is saved, or none of it. */
@@ -71,24 +79,29 @@ public final class Database implements AutoCloseable {
     public void createTables() {
         transaction(con -> {
             try (Statement st = con.createStatement()) {
-                st.execute("SELECT GET_LOCK('kdbank_schema', 60)");
-                try {
-                    for (String sql : schema()) st.execute(sql);
-                } finally {
-                    st.execute("SELECT RELEASE_LOCK('kdbank_schema')");
+                if (postgres) {
+                    st.execute("SELECT pg_advisory_xact_lock(5232265)");   // released when the transaction ends
+                    for (String sql : schema("/schema-postgres.sql")) st.execute(sql);
+                } else {
+                    st.execute("SELECT GET_LOCK('kdbank_schema', 60)");
+                    try {
+                        for (String sql : schema("/schema.sql")) st.execute(sql);
+                    } finally {
+                        st.execute("SELECT RELEASE_LOCK('kdbank_schema')");
+                    }
                 }
             }
             return null;
         });
     }
 
-    /** The CREATE TABLE statements of database/schema.sql, which the build copies next to the classes. */
-    static List<String> schema() {
-        try (InputStream in = Database.class.getResourceAsStream("/schema.sql")) {
+    /** The CREATE statements of a file in database/, which the build copies next to the classes. */
+    private static List<String> schema(String file) {
+        try (InputStream in = Database.class.getResourceAsStream(file)) {
             String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("--[^\\n]*", "");
             return Arrays.stream(sql.split(";")).map(String::strip)
-                    .filter(s -> s.startsWith("CREATE TABLE "))
-                    .map(s -> s.replaceFirst("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS "))
+                    .filter(s -> s.startsWith("CREATE TABLE ") || s.startsWith("CREATE INDEX "))
+                    .map(s -> s.replaceFirst("^CREATE (TABLE|INDEX) ", "CREATE $1 IF NOT EXISTS "))
                     .toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -107,9 +120,10 @@ public final class Database implements AutoCloseable {
             super(cause);
         }
 
-        /** True when a UNIQUE column already holds the value (MySQL error 1062). */
+        /** True when a UNIQUE column already holds the value (MySQL error 1062, Postgres state 23505). */
         public boolean isDuplicate() {
-            return ((SQLException) getCause()).getErrorCode() == 1062;
+            SQLException cause = (SQLException) getCause();
+            return cause.getErrorCode() == 1062 || "23505".equals(cause.getSQLState());
         }
     }
 }

@@ -20,7 +20,7 @@ RUN sed -i \
 COPY docker/kdbank.xml conf/Catalina/localhost/kdbank.xml
 COPY docker/ROOT webapps/ROOT
 COPY docker/start.sh /start.sh
-COPY --from=build /app/target/kdbank/WEB-INF/lib/mysql-connector-j-*.jar lib/
+COPY --from=build /app/target/kdbank/WEB-INF/lib/mysql-connector-j-*.jar /app/target/kdbank/WEB-INF/lib/postgresql-*.jar lib/
 COPY --from=build /app/target/kdbank.war webapps/kdbank.war
 EXPOSE 8080
 CMD ["/start.sh"]

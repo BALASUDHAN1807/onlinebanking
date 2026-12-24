@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.function.Executable;
 
 /**
- * Base for tests that need a real MySQL database. Each test class carries the condition that
+ * Base for tests that need a real MySQL or Postgres database. Each test class carries the condition that
  * skips it unless KDBANK_TEST_DB is "true" (JUnit does not inherit it from here). Run them
  * with the usual KDBANK_DB_ settings pointing at a database made just for tests.
  * Each test makes its own customers, so nothing has to be wiped.
@@ -34,6 +34,7 @@ abstract class DatabaseTestBase {
     @BeforeEach
     void connect() {
         db = Database.from(new AppConfig(System.getenv(), new Properties()));
+        db.createTables();
         auth = new AuthService(db, clock);
         bank = new BankService(db, clock);
         payees = new PayeeService(db, clock);

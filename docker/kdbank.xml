@@ -8,7 +8,7 @@
   <CookieProcessor sameSiteCookies="lax"/>
 
   <Resource name="jdbc/sessions" auth="Container" type="javax.sql.DataSource"
-            driverClassName="${KDBANK_DB_DRIVER:-com.mysql.cj.jdbc.Driver}"
+            driverClassName="${KDBANK_DB_DRIVER}"
             url="${KDBANK_DB_URL}" username="${KDBANK_DB_USER}" password="${KDBANK_DB_PASSWORD}"
             maxTotal="8" maxIdle="2" maxWaitMillis="10000" maxConnLifetimeMillis="300000"
             testOnBorrow="true" validationQueryTimeout="5" logExpiredConnections="false"/>

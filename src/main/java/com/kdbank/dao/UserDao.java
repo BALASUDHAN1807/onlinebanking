@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,11 +64,13 @@ public final class UserDao {
 
     /** Counts one wrong attempt. The attempt that reaches the limit locks the login and restarts the count. */
     public void countFailure(Connection con, int id, int limit, LocalDateTime lockUntil) throws SQLException {
-        String sql = "UPDATE users SET locked_until = IF(failed_logins + 1 >= ?, ?, locked_until),"
-                + " failed_logins = IF(failed_logins + 1 >= ?, 0, failed_logins + 1) WHERE id=?";
+        // locked_until comes first because MySQL, unlike Postgres, lets later parts see earlier changes.
+        String sql = "UPDATE users SET"
+                + " locked_until = CASE WHEN failed_logins + 1 >= ? THEN ? ELSE locked_until END,"
+                + " failed_logins = CASE WHEN failed_logins + 1 >= ? THEN 0 ELSE failed_logins + 1 END WHERE id=?";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, limit);
-            ps.setObject(2, lockUntil);
+            ps.setObject(2, lockUntil, Types.TIMESTAMP);
             ps.setInt(3, limit);
             ps.setInt(4, id);
             ps.executeUpdate();

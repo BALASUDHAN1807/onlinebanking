@@ -1,6 +1,6 @@
 # KDBank
 
-An online banking web app built with Java 17, Jakarta Servlets, JSP and MySQL. Customers open accounts, log in with a password and a one-time code, deposit, withdraw, pay other people, and download statements.
+An online banking web app built with Java 17, Jakarta Servlets, JSP and MySQL (or Postgres). Customers open accounts, log in with a password and a one-time code, deposit, withdraw, pay other people, and download statements.
 
 It is a student project. It handles no real money and is not a real bank.
 
@@ -52,11 +52,11 @@ To make one of your own users staff: `UPDATE users SET role = 'ADMIN' WHERE user
 
 ## Put it online
 
-The Dockerfile runs on any host that takes containers, including Vercel. The app needs a MySQL-compatible database, such as TiDB Cloud's free plan. Set these on the host:
+The Dockerfile runs on any host that takes containers, including Vercel. It needs a MySQL or Postgres database. On Vercel, the simplest is Neon Postgres from the project's Storage tab. Set these on the host:
 
 | Setting | Value |
 |---|---|
-| `KDBANK_DB_URL`, `KDBANK_DB_USER`, `KDBANK_DB_PASSWORD` | Your database. TiDB Cloud's Vercel integration sets `TIDB_*` instead, and those work too |
+| `KDBANK_DB_URL`, `KDBANK_DB_USER`, `KDBANK_DB_PASSWORD` | Your database. Not needed with Neon on Vercel, which sets its own `PG*` values that the app reads |
 | `KDBANK_DB_SETUP` | `true`, to create the tables on the first start |
 | `KDBANK_COOKIE_SECURE` | `true` |
 | `KDBANK_DEMO_MODE` | `true` shows login codes on the page. Use `false` with an SMS provider for anything real |
@@ -84,7 +84,7 @@ Not covered: the app has no request limit per IP address, and anyone who knows a
 ## How the code is organised
 
 ```
-database/                     schema and sample data
+database/                     schemas and sample data
 docker/                       Tomcat settings for Docker and the cloud
 scripts/smoke_test.py         uses the running app like a browser, then attacks it
 src/main/java/com/kdbank/
@@ -104,4 +104,4 @@ src/test/java/                JUnit tests
 
 `mvn test` runs the tests that need no database. To include the database tests, make a separate database called `kdbank_test` from the same schema, then set `KDBANK_TEST_DB=true` and point `KDBANK_DB_URL` at it.
 
-GitHub Actions runs all of them on every push, then starts the app with Jetty, with Docker, and as two copies sharing a TiDB database, and runs `scripts/smoke_test.py` against each. A second workflow scans the code with CodeQL and the libraries with OSV-Scanner on every push and every Monday.
+GitHub Actions runs all of them on every push, then starts the app with Jetty, with Docker, and as two copies sharing a Postgres database, and runs `scripts/smoke_test.py` against each. A second workflow scans the code with CodeQL and the libraries with OSV-Scanner on every push and every Monday.
