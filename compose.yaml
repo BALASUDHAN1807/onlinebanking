@@ -1,0 +1,33 @@
+# Starts KDBank with its own MySQL and the sample customers, for trying it on your computer only.
+# The passwords here are public, and login codes are shown on the page.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: local-root-only
+      MYSQL_DATABASE: kdbank
+      MYSQL_USER: kdbank
+      MYSQL_PASSWORD: local-demo-only
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./database/demo-data.sql:/docker-entrypoint-initdb.d/2-demo-data.sql:ro
+      - data:/var/lib/mysql
+    healthcheck:
+      # Over TCP, because MySQL listens only on its socket while the files above are loading
+      test: mysqladmin ping -h 127.0.0.1 -ukdbank -plocal-demo-only --silent
+      interval: 3s
+      retries: 40
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      KDBANK_DB_URL: jdbc:mysql://db:3306/kdbank
+      KDBANK_DB_USER: kdbank
+      KDBANK_DB_PASSWORD: local-demo-only
+      KDBANK_DEMO_MODE: "true"
+    ports:
+      - "127.0.0.1:8080:8080"
+volumes:
+  data:

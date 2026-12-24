@@ -1,0 +1,53 @@
+<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="kd" uri="/WEB-INF/kdbank.tld" %>
+<%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
+<c:set var="root" value="${pageContext.request.contextPath}"/>
+<t:page title="Staff" tab="admin">
+  <h1>Customers</h1>
+  <div class="scroll sheet">
+    <table class="grid">
+      <thead><tr><th scope="col">Customer</th><th scope="col">Mobile</th><th scope="col">Login</th><th scope="col">Accounts</th></tr></thead>
+      <tbody>
+        <c:forEach var="k" items="${customers}">
+          <tr>
+            <td><strong><c:out value="${k.user().fullName()}"/></strong><small><c:out value="${k.user().username()}"/>${k.user().admin() ? ', staff' : ''}</small></td>
+            <td><c:out value="${k.user().phone()}"/></td>
+            <td>
+              <c:choose>
+                <c:when test="${k.locked()}">
+                  <form action="${root}/admin/unlock" method="post">
+                    <input type="hidden" name="csrf" value="${csrf}">
+                    <input type="hidden" name="customer" value="${k.user().id()}">
+                    Locked <button class="link" type="submit">Unlock</button>
+                  </form>
+                </c:when>
+                <c:otherwise>Working</c:otherwise>
+              </c:choose>
+            </td>
+            <td>
+              <c:forEach var="a" items="${k.accounts()}">
+                <form action="${root}/admin/${a.frozen() ? 'unfreeze' : 'freeze'}" method="post" class="line">
+                  <input type="hidden" name="csrf" value="${csrf}">
+                  <input type="hidden" name="account" value="${a.id()}">
+                  <span>${a.typeName()}, ${kd:number(a.number())}</span>
+                  <button class="link" type="submit">${a.frozen() ? 'Unfreeze' : 'Freeze'}<span class="unseen"> ${a.number()}</span></button>
+                </form>
+              </c:forEach>
+            </td>
+          </tr>
+        </c:forEach>
+      </tbody>
+    </table>
+  </div>
+  <h2>Audit log</h2>
+  <div class="scroll sheet">
+    <table class="grid">
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Event</th><th scope="col">Detail</th><th scope="col">IP address</th></tr></thead>
+      <tbody>
+        <c:forEach var="e" items="${events}">
+          <tr><td>${kd:dateTime(e.createdAt())}</td><td><c:out value="${e.username()}"/></td><td>${kd:words(e.event())}</td><td><c:out value="${e.detail()}"/></td><td><c:out value="${e.ip()}"/></td></tr>
+        </c:forEach>
+      </tbody>
+    </table>
+  </div>
+</t:page>

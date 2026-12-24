@@ -1,0 +1,12 @@
+target/
+kdbank.properties
+.env
+
+# Editors and systems
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store

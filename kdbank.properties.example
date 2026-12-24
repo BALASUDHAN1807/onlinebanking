@@ -1,0 +1,18 @@
+# Copy this file to kdbank.properties and fill it in. Git ignores the copy.
+# Environment variables with the same names work too, and win over this file.
+
+KDBANK_DB_URL=jdbc:mysql://localhost:3306/kdbank
+KDBANK_DB_USER=root
+KDBANK_DB_PASSWORD=
+
+# true shows the login code on the page instead of sending an SMS. Only for trying the app yourself.
+KDBANK_DEMO_MODE=true
+
+# Turn on when the site runs over HTTPS.
+KDBANK_COOKIE_SECURE=false
+
+# To send real codes, set KDBANK_DEMO_MODE=false and fill in one provider.
+TWILIO_SID=
+TWILIO_AUTH=
+TWILIO_FROM=
+TEXTBELT_KEY=

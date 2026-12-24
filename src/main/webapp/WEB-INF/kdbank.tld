@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<taglib xmlns="https://jakarta.ee/xml/ns/jakartaee"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-jsptaglibrary_3_0.xsd"
+        version="3.0">
+  <tlib-version>1.0</tlib-version>
+  <short-name>kd</short-name>
+  <uri>kdbank</uri>
+  <function>
+    <name>money</name>
+    <function-class>com.kdbank.util.Format</function-class>
+    <function-signature>java.lang.String money(java.math.BigDecimal)</function-signature>
+  </function>
+  <function>
+    <name>date</name>
+    <function-class>com.kdbank.util.Format</function-class>
+    <function-signature>java.lang.String date(java.time.LocalDateTime)</function-signature>
+  </function>
+  <function>
+    <name>dateTime</name>
+    <function-class>com.kdbank.util.Format</function-class>
+    <function-signature>java.lang.String dateTime(java.time.LocalDateTime)</function-signature>
+  </function>
+  <function>
+    <name>number</name>
+    <function-class>com.kdbank.util.Format</function-class>
+    <function-signature>java.lang.String accountNumber(java.lang.String)</function-signature>
+  </function>
+  <function>
+    <name>words</name>
+    <function-class>com.kdbank.util.Format</function-class>
+    <function-signature>java.lang.String words(java.lang.String)</function-signature>
+  </function>
+  <function>
+    <name>requestId</name>
+    <function-class>com.kdbank.util.Format</function-class>
+    <function-signature>java.lang.String newRequestId()</function-signature>
+  </function>
+</taglib>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Read by Tomcat only: other sites can't send our session cookie with their forms. -->
+<Context>
+  <CookieProcessor sameSiteCookies="lax"/>
+  <Manager pathname=""/>
+</Context>
