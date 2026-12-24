@@ -2,6 +2,7 @@ package com.kdbank.util;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.UUID;
@@ -34,6 +35,10 @@ public final class Format {
     public static String words(String code) {
         String lower = code.toLowerCase(Locale.ROOT).replace('_', ' ');
         return Character.toUpperCase(lower.charAt(0)) + lower.substring(1);
+    }
+
+    public static int year() {
+        return Year.now().getValue();
     }
 
     public static String newRequestId() {

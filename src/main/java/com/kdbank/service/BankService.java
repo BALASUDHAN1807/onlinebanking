@@ -2,12 +2,12 @@ package com.kdbank.service;
 
 import com.kdbank.config.Database;
 import com.kdbank.dao.AccountDao;
-import com.kdbank.dao.PayeeDao;
 import com.kdbank.dao.TransactionDao;
 import com.kdbank.dao.UserDao;
 import com.kdbank.model.Account;
 import com.kdbank.model.Kind;
 import com.kdbank.model.Transaction;
+import com.kdbank.util.AccountNumbers;
 import com.kdbank.util.Money;
 import com.kdbank.util.Text;
 import java.math.BigDecimal;
@@ -36,7 +36,6 @@ public final class BankService {
     private final Clock clock;
     private final AccountDao accounts = new AccountDao();
     private final TransactionDao transactions = new TransactionDao();
-    private final PayeeDao payees = new PayeeDao();
     private final UserDao users = new UserDao();
 
     public BankService(Database db, Clock clock) {
@@ -83,15 +82,20 @@ public final class BankService {
         });
     }
 
-    /** Pays one of the customer's own accounts or a saved payee. Returns false if this form was already processed. */
+    /** Pays any KDBank account. Returns false if this form was already processed. */
     public boolean transfer(int userId, int fromId, String toNumber, String amountText, String noteText,
                          String requestId) {
         BigDecimal amount = amount(amountText);
         String note = note(noteText);
+        String number = toNumber == null ? "" : toNumber.replaceAll("\\s", "");
+        if (number.isEmpty()) throw new BankException("Choose who to pay, or enter their account number.");
+        if (!AccountNumbers.isValid(number)) {
+            throw new BankException("That account number is not valid. Check the 12 digits for a typing mistake.");
+        }
         checkRequestId(requestId);
         return db.transaction(con -> {
-            int toId = accounts.findByNumber(con, toNumber == null ? "" : toNumber)
-                    .orElseThrow(() -> new BankException("Choose who to pay.")).id();
+            int toId = accounts.findByNumber(con, number)
+                    .orElseThrow(() -> new BankException("No KDBank account has that number.")).id();
             if (fromId == toId) throw new BankException("Choose two different accounts.");
 
             // Always lock the lower id first. Two opposite transfers then queue instead of deadlocking.
@@ -100,9 +104,6 @@ public final class BankService {
             Account from = owned(fromId < toId ? first : second, userId);
             Account to = fromId < toId ? second : first;
 
-            if (to.userId() != userId && !payees.exists(con, userId, toId)) {
-                throw new BankException("Add this person as a payee before paying them.");
-            }
             if (alreadyDone(con, fromId, requestId, Kind.TRANSFER_OUT, amount, to.number())) return false;
             if (to.frozen()) throw new BankException("The receiving account can't take payments right now.");
 

@@ -1,0 +1,80 @@
+/* Basic SBI-like theme: deep blue, yellow accent, clean cards */
+:root{
+  --primary:#003f87; /* deep blue */
+  --accent:#f5c400;  /* yellow */
+  --muted:#f4f6f8;
+  --text:#222;
+}
+body{font-family:Segoe UI, Arial, sans-serif;background:var(--muted);color:var(--text);margin:0}
+.container{max-width:980px;margin:0 auto;padding:0 16px}
+.site-header{background:var(--primary);color:#fff}
+.header-inner{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.brand .logo{font-weight:700;color:#fff;text-decoration:none;font-size:22px}
+.brand .tag{display:block;font-size:12px;color:rgba(255,255,255,0.85)}
+.nav a{color:#fff;text-decoration:none;margin-left:18px;font-size:14px}
+.brand-bar{height:6px;background:var(--accent)}
+.card{background:#fff;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,0.08);padding:18px;margin:18px 0}
+h2{margin:0 0 12px}
+form input[type=text], form input[type=email], form input[type=number], form input[type=password], form select{padding:10px;border:1px solid #d7dbe0;border-radius:4px;width:100%;box-sizing:border-box;margin:8px 0}
+form button{background:var(--primary);color:#fff;border:none;padding:10px 14px;border-radius:4px;cursor:pointer}
+table{width:100%;border-collapse:collapse}
+table th, table td{padding:8px;text-align:left}
+footer.site-footer{background:#fff;padding:16px 0;margin-top:30px;border-top:1px solid #e6e9ef}
+.top-actions{display:flex;gap:12px;align-items:center}
+@media (min-width:700px){
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+}
+
+/* The rest replaces inline styles, which the security policy blocks, and covers the newer pages. */
+h1{font-size:1.5em;margin:0 0 12px}
+.sub{font-size:1.17em;margin:1em 0}
+.narrow{max-width:420px;margin:28px auto}
+.medium{max-width:520px;margin:28px auto}
+.good{color:green}
+.bad{color:#d00000}
+.spaced{margin-top:8px}
+.page{padding:18px 0}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:16px;overflow-wrap:anywhere}
+.inline{display:inline}
+form .amt[type=text]{width:78px;display:inline-block}
+.actions{white-space:nowrap}
+.balance,.num{white-space:nowrap}
+.stamp{display:block;font-size:12px;font-weight:700;color:#d00000}
+.muted-text{color:#555;font-size:14px}
+.txs{overflow-wrap:anywhere}
+.scroll{position:relative;overflow-x:auto}
+.unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+form button.as-link{white-space:nowrap;background:none;color:#0000ee;padding:0;border-radius:0;font:inherit;text-decoration:underline}
+.nav form{display:inline}
+.nav form button.as-link{white-space:nowrap;color:#fff;text-decoration:none;margin-left:18px;font-size:14px}
+form button:disabled,form input:disabled{opacity:.5;cursor:not-allowed}
+.lines th,.lines td{border-bottom:1px solid #e6e9ef;vertical-align:top}
+.lines .num{text-align:right}
+.filter{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+form input[type=date]{padding:9px;border:1px solid #d7dbe0;border-radius:4px;width:100%;box-sizing:border-box;margin:8px 0;font:inherit;font-size:14px}
+.filter button{margin-bottom:8px}
+.line{display:flex;justify-content:space-between;gap:16px;white-space:nowrap}
+.line button{min-height:26px}
+.links a{margin-right:18px}
+/* The accounts table needs room, so the transfer card moves below it on smaller screens */
+@media (max-width:1159px){
+  .grid.wide{display:block}
+}
+@media (max-width:1019px){
+  .header-inner{padding-left:16px;padding-right:16px}
+  .page{padding-left:16px;padding-right:16px}
+}
+@media (max-width:699px){
+  .header-inner{flex-wrap:wrap;gap:10px}
+  .nav a:first-child{margin-left:0}
+  .nav a,.nav form button.as-link{white-space:nowrap;margin-left:0;margin-right:16px;line-height:1.9}
+  .scroll .lines{min-width:640px}
+  .accounts tr{display:flex;flex-wrap:wrap}
+  .accounts th{display:none}
+  .accounts td{padding:8px 4px}
+  .accounts td.actions,.accounts td.txs{flex-basis:100%}
+  .accounts td.actions{white-space:normal}
+  .accounts .actions form{display:flex;gap:8px;align-items:center}
+  .accounts .actions .amt[type=text]{flex:1}
+  .accounts .actions button{width:96px}
+}

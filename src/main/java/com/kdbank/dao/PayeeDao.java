@@ -38,17 +38,6 @@ public final class PayeeDao {
         }
     }
 
-    public boolean exists(Connection con, int userId, int accountId) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT 1 FROM payees WHERE user_id=? AND account_id=?")) {
-            ps.setInt(1, userId);
-            ps.setInt(2, accountId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
-            }
-        }
-    }
-
     /** The user id is part of the condition, so nobody can remove another person's payee. */
     public boolean delete(Connection con, int userId, int payeeId) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement("DELETE FROM payees WHERE id=? AND user_id=?")) {

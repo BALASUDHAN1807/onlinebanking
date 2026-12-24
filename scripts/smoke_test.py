@@ -73,15 +73,15 @@ def join(full_name):
     b.post("/otp", "/otp", code=code.group(1))
     check("password and code log in", b.url.endswith("/dashboard"))
     check("session id changes at login", b.session_id() != before)
-    b.ids = re.findall(r'/dashboard\?account=(\d+)', b.html)
+    b.ids = list(dict.fromkeys(re.findall(r'name="account" value="(\d+)"', b.html)))
     b.open("/statement")
-    b.numbers = [n.replace(" ", "") for n in re.findall(r"\d{4} \d{4} \d{4}", b.html)]
+    b.numbers = [n.replace(" ", "") for n in re.findall(r"\b\d{12}\b", b.html)]
     return b
 
 
 def balance(b, index=0):
-    b.open(f"/dashboard?account={b.ids[index]}")
-    return re.search(r'class="balance">(.*?)<', b.html).group(1)
+    b.open("/dashboard")
+    return re.findall(r'class="balance">(.*?)<', b.html)[index]
 
 
 asha = join("Asha K")
@@ -98,7 +98,7 @@ asha.post("/withdraw", "/dashboard", account=asha.ids[0], amount="99999")
 check("overdraft shows a clear message", "Not enough money" in asha.html)
 asha.post("/payees", "/payees", number=ravi.numbers[0], nickname="Ravi")
 check("add payee", "Payee added" in asha.html and "<script>alert" not in asha.html)
-asha.post("/transfer", "/transfer", **{"from": asha.ids[0], "to": ravi.numbers[0], "amount": "300", "note": "\u0bb5\u0bbe\u0b9f\u0b95\u0bc8"})
+asha.post("/transfer", "/dashboard", **{"from": asha.ids[0], "toNumber": ravi.numbers[0], "amount": "300", "note": "\u0bb5\u0bbe\u0b9f\u0b95\u0bc8"})
 check("transfer", balance(asha) == "\u20b91,000.00" and balance(ravi) == "\u20b91,300.00")
 ravi.open("/statement")
 check("note in Tamil survives", "\u0bb5\u0bbe\u0b9f\u0b95\u0bc8" in ravi.html)
@@ -110,7 +110,7 @@ check("the same form sent twice counts once", balance(asha) == "\u20b91,050.00")
 asha.post("/withdraw", "/dashboard", account=asha.ids[0], amount="50", requestId=form)
 check("a used form can't claim another payment", "already used" in asha.html and balance(asha) == "\u20b91,050.00")
 
-for path in ("/transfer", "/statement", "/payees", "/profile", "/statement?from=x&to=y&page=-4", "/transfer?from=abc"):
+for path in ("/dashboard", "/statement", "/payees", "/profile", "/statement?from=x&to=y&page=-4", "/statement?from=abc"):
     check(f"{path} opens", asha.open(path) == 200)
 check("PDF statement", asha.open("/statement/download?format=pdf") == 200 and asha.raw.startswith(b"%PDF"))
 check("CSV statement", asha.open("/statement/download?format=csv") == 200 and "Cash deposit" in asha.html)
@@ -122,7 +122,7 @@ stranger.post("/withdraw", "/login", account=asha.ids[0], amount="1")
 check("not logged in, with a token: sent to login", stranger.url.endswith("/login"))
 ravi.post("/withdraw", "/dashboard", account=asha.ids[0], amount="1")
 check("someone else's account: refused", "not available" in ravi.html)
-asha.post("/transfer", "/transfer", **{"from": asha.ids[0], "to": ravi.numbers[0], "amount": "-500"})
+asha.post("/transfer", "/dashboard", **{"from": asha.ids[0], "to": ravi.numbers[0], "amount": "-500"})
 check("negative amount: refused", "above zero" in asha.html)
 check("someone else's statement: not found", ravi.open(f"/statement?account={asha.ids[0]}") == 404)
 check("someone else's PDF: not found", ravi.open(f"/statement/download?format=pdf&account={asha.ids[0]}") == 404)

@@ -22,11 +22,6 @@
     <function-signature>java.lang.String dateTime(java.time.LocalDateTime)</function-signature>
   </function>
   <function>
-    <name>number</name>
-    <function-class>com.kdbank.util.Format</function-class>
-    <function-signature>java.lang.String accountNumber(java.lang.String)</function-signature>
-  </function>
-  <function>
     <name>words</name>
     <function-class>com.kdbank.util.Format</function-class>
     <function-signature>java.lang.String words(java.lang.String)</function-signature>
@@ -35,5 +30,10 @@
     <name>requestId</name>
     <function-class>com.kdbank.util.Format</function-class>
     <function-signature>java.lang.String newRequestId()</function-signature>
+  </function>
+  <function>
+    <name>year</name>
+    <function-class>com.kdbank.util.Format</function-class>
+    <function-signature>int year()</function-signature>
   </function>
 </taglib>

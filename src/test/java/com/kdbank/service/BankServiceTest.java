@@ -70,11 +70,9 @@ class BankServiceTest extends DatabaseTestBase {
     }
 
     @Test
-    void transferNeedsASavedPayee() {
+    void transferWritesBothPassbooks() {
         Account from = savings(asha);
         Account to = savings(ravi);
-        refused("Add this person as a payee", () -> bank.transfer(asha, from.id(), to.number(), "300", "", request()));
-        payees.add(asha, to.number(), "Ravi", "test");
         bank.transfer(asha, from.id(), to.number(), "300", " rent\n june ", request());
         amount("700.00", savings(asha).balance());
         amount("1300.00", savings(ravi).balance());
@@ -93,6 +91,8 @@ class BankServiceTest extends DatabaseTestBase {
     void transferToTheSameAccountIsRefused() {
         refused("two different", () -> bank.transfer(asha, savings(asha).id(), savings(asha).number(), "1", "", request()));
         refused("Choose who to pay", () -> bank.transfer(asha, savings(asha).id(), "", "1", "", request()));
+        refused("not valid", () -> bank.transfer(asha, savings(asha).id(), "123456789012", "1", "", request()));
+        refused("No KDBank account", () -> bank.transfer(asha, savings(asha).id(), "999999999991", "1", "", request()));
     }
 
     @Test
@@ -140,7 +140,6 @@ class BankServiceTest extends DatabaseTestBase {
     @Test
     void frozenAccountsCannotMoveMoney() {
         User staff = new User(asha, "staff", "Staff", "", null, "", "ADMIN", null, 1, LocalDateTime.now(clock));
-        payees.add(ravi, savings(asha).number(), "Asha", "test");
         admin.setFrozen(staff, savings(asha).id(), true, "test");
         refused("frozen", () -> bank.withdraw(asha, savings(asha).id(), "1", request()));
         refused("frozen", () -> bank.deposit(asha, savings(asha).id(), "1", request()));
@@ -170,8 +169,6 @@ class BankServiceTest extends DatabaseTestBase {
 
     @Test
     void oppositeTransfersDoNotDeadlock() throws Exception {
-        payees.add(asha, savings(ravi).number(), "Ravi", "test");
-        payees.add(ravi, savings(asha).number(), "Asha", "test");
         Account a = savings(asha);
         Account r = savings(ravi);
         List<Callable<Boolean>> tasks = new ArrayList<>();

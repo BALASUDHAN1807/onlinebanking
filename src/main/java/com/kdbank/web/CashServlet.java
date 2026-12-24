@@ -30,6 +30,6 @@ public class CashServlet extends BaseServlet {
         } catch (BankException e) {
             error(req, e.getMessage());
         }
-        go(req, res, "/dashboard?account=" + accountId);
+        go(req, res, "/dashboard");
     }
 }

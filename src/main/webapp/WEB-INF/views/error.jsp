@@ -11,7 +11,11 @@
   <c:otherwise><c:set var="heading" value="Something broke on our side"/><c:set var="help" value="If you were moving money, check your statement before you try again."/></c:otherwise>
 </c:choose>
 <t:page title="${heading}">
-  <h1>${heading}</h1>
-  <p class="lead">${help}</p>
-  <p><a class="button" href="${root}/">Go to the start</a></p>
+  <div class="container">
+    <div class="card medium">
+      <h1>${heading}</h1>
+      <p>${help}</p>
+      <p><a href="${root}/">Go to the start</a></p>
+    </div>
+  </div>
 </t:page>

@@ -9,34 +9,23 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
+/** The transfer form on the dashboard. */
 @WebServlet("/transfer")
 public class TransferServlet extends BaseServlet {
     private static final long serialVersionUID = 1L;
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
-        show(req, res);
-    }
-
-    @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
-        int from = id(req, "from");
         String amount = req.getParameter("amount");
+        String chosen = req.getParameter("to");
+        String to = chosen == null || chosen.isBlank() ? req.getParameter("toNumber") : chosen;
         try {
-            boolean moved = app().bank.transfer(user(req).id(), from, req.getParameter("to"), amount,
+            boolean moved = app().bank.transfer(user(req).id(), id(req, "from"), to, amount,
                     req.getParameter("note"), req.getParameter("requestId"));
             success(req, moved ? Format.money(Money.parse(amount).orElseThrow()) + " sent." : REPEATED);
-            go(req, res, "/dashboard?account=" + from);
         } catch (BankException e) {
-            req.setAttribute("error", e.getMessage());
-            show(req, res);
+            error(req, e.getMessage());
         }
-    }
-
-    private void show(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
-        req.setAttribute("accounts", app().bank.accountsOf(user(req).id()));
-        req.setAttribute("payees", app().payees.list(user(req).id()));
-        req.setAttribute("fromId", id(req, "from"));
-        view(req, res, "transfer");
+        go(req, res, "/dashboard");
     }
 }

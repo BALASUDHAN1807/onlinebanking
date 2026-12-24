@@ -2,15 +2,18 @@
 <%@ taglib prefix="kd" uri="/WEB-INF/kdbank.tld" %>
 <%@ taglib prefix="t" tagdir="/WEB-INF/tags" %>
 <c:set var="root" value="${pageContext.request.contextPath}"/>
-<t:page title="Staff" tab="admin">
+<t:page title="KDBank Staff">
+  <div class="container page">
+  <div class="card">
   <h1>Customers</h1>
-  <div class="scroll sheet" role="region" aria-label="Customer list" tabindex="0">
-    <table class="grid">
+  <t:messages/>
+  <div class="scroll" role="region" aria-label="Customer list" tabindex="0">
+    <table class="lines">
       <thead><tr><th scope="col">Customer</th><th scope="col">Mobile</th><th scope="col">Login</th><th scope="col">Accounts</th></tr></thead>
       <tbody>
         <c:forEach var="k" items="${customers}">
           <tr>
-            <td><strong><c:out value="${k.user().fullName()}"/></strong><small><c:out value="${k.user().username()}"/>${k.user().admin() ? ', staff' : ''}</small></td>
+            <td><strong><c:out value="${k.user().fullName()}"/></strong><br><span class="muted-text"><c:out value="${k.user().username()}"/>${k.user().admin() ? ', staff' : ''}</span></td>
             <td><c:out value="${k.user().phone()}"/></td>
             <td>
               <c:choose>
@@ -18,7 +21,7 @@
                   <form action="${root}/admin/unlock" method="post">
                     <input type="hidden" name="csrf" value="${csrf}">
                     <input type="hidden" name="customer" value="${k.user().id()}">
-                    Locked <button class="link" type="submit">Unlock</button>
+                    Locked <button class="as-link" type="submit">Unlock</button>
                   </form>
                 </c:when>
                 <c:otherwise>Working</c:otherwise>
@@ -29,8 +32,8 @@
                 <form action="${root}/admin/${a.frozen() ? 'unfreeze' : 'freeze'}" method="post" class="line">
                   <input type="hidden" name="csrf" value="${csrf}">
                   <input type="hidden" name="account" value="${a.id()}">
-                  <span>${a.typeName()}, ${kd:number(a.number())}</span>
-                  <button class="link" type="submit">${a.frozen() ? 'Unfreeze' : 'Freeze'}<span class="unseen"> ${a.number()}</span></button>
+                  <span>${a.type()}, ${a.number()}</span>
+                  <button class="as-link" type="submit">${a.frozen() ? 'Unfreeze' : 'Freeze'}<span class="unseen"> ${a.number()}</span></button>
                 </form>
               </c:forEach>
             </td>
@@ -39,9 +42,11 @@
       </tbody>
     </table>
   </div>
-  <h2>Audit log</h2>
-  <div class="scroll sheet" role="region" aria-label="Audit log" tabindex="0">
-    <table class="grid">
+  </div>
+  <div class="card">
+  <h2 class="sub">Audit log</h2>
+  <div class="scroll" role="region" aria-label="Audit log" tabindex="0">
+    <table class="lines">
       <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Event</th><th scope="col">Detail</th><th scope="col">IP address</th></tr></thead>
       <tbody>
         <c:forEach var="e" items="${events}">
@@ -49,5 +54,7 @@
         </c:forEach>
       </tbody>
     </table>
+  </div>
+  </div>
   </div>
 </t:page>

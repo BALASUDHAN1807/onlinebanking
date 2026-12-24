@@ -4,12 +4,12 @@ An online banking web app built with Java 17, Jakarta Servlets, JSP and MySQL. C
 
 It is a student project. It handles no real money and is not a real bank.
 
-![Accounts page showing the balance and recent transactions like a passbook](docs/accounts.png)
+![Dashboard with accounts, recent transactions and the transfer form](docs/dashboard.png)
 
 ## Features
 
-- **Accounts:** savings and current accounts, shown as a passbook with a running balance
-- **Payments:** transfers to saved payees or between your own accounts, with a daily limit of ₹1,00,000 per account
+- **Dashboard:** savings and current accounts, recent transactions, deposit, withdraw and transfer
+- **Payments:** transfers to any KDBank account number, a saved payee or your own accounts, with a daily limit of ₹1,00,000 per account
 - **Statements:** any date range, on screen or as PDF or CSV
 - **Profile:** change email or password, and see recent security activity
 - **Staff page:** freeze accounts, unlock logins, read the audit log
@@ -81,7 +81,7 @@ src/main/java/com/kdbank/
   util/                       money, passwords, account numbers
 src/main/webapp/
   WEB-INF/views/              JSP pages
-  static/                     CSS, JavaScript, font
+  static/                     CSS and JavaScript
 src/test/java/                JUnit tests
 ```
 
@@ -90,7 +90,3 @@ src/test/java/                JUnit tests
 `mvn test` runs the tests that need no database. To include the database tests, make a separate database called `kdbank_test` from the same schema, then set `KDBANK_TEST_DB=true` and point `KDBANK_DB_URL` at it.
 
 GitHub Actions runs all of them on every push, then starts the app with both Jetty and Docker and runs `scripts/smoke_test.py` against each. A second workflow scans the code with CodeQL and the libraries with OSV-Scanner on every push and every Monday.
-
-## Credits
-
-The [Anek Latin](https://github.com/EkType/Anek) typeface is used under the SIL Open Font License.
