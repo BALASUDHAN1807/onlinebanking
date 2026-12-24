@@ -103,6 +103,8 @@ class AuthServiceTest extends DatabaseTestBase {
         refused("username", () -> auth.register("a b", "Asha", newPhone(), "", PASSWORD, "test"));
         refused("mobile", () -> auth.register(newName(), "Asha", "hello", "", PASSWORD, "test"));
         refused("email", () -> auth.register(newName(), "Asha", newPhone(), "not-an-email", PASSWORD, "test"));
+        refused("email", () -> auth.register(newName(), "Asha", newPhone(), "a@b..com", PASSWORD, "test"));
+        auth.register(newName(), "Asha", newPhone(), "asha.k+bank@mail.example.co.in", PASSWORD, "test");
         refused("10 to 128", () -> auth.register(newName(), "Asha", newPhone(), "", "short", "test"));
         refused("easy to guess", () -> auth.register(newName(), "Asha", newPhone(), "", "aaaaaaaaaaaa", "test"));
     }

@@ -27,9 +27,13 @@ public final class Passwords {
     public static boolean matches(String password, String stored) {
         String[] parts = stored.split("\\$");
         if (parts.length != 4) return false;
-        Base64.Decoder b64 = Base64.getDecoder();
-        byte[] actual = derive(password, b64.decode(parts[2]), Integer.parseInt(parts[1]));
-        return MessageDigest.isEqual(b64.decode(parts[3]), actual);
+        try {
+            Base64.Decoder b64 = Base64.getDecoder();
+            byte[] actual = derive(password, b64.decode(parts[2]), Integer.parseInt(parts[1]));
+            return MessageDigest.isEqual(b64.decode(parts[3]), actual);
+        } catch (IllegalArgumentException e) {
+            return false;   // a damaged hash matches nothing
+        }
     }
 
     private static byte[] derive(String password, byte[] salt, int iterations) {

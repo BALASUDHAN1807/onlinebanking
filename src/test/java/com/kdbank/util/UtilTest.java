@@ -59,5 +59,6 @@ class UtilTest {
         assertTrue(Passwords.matches("correct horse", one));
         assertFalse(Passwords.matches("Correct horse", one));
         assertFalse(Passwords.matches("anything", "not a hash"));
+        assertFalse(Passwords.matches("anything", "pbkdf2$many$!!$??"));
     }
 }

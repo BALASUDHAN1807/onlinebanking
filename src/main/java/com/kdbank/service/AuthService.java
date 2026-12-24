@@ -193,7 +193,7 @@ public final class AuthService {
     private static String checkEmail(String email) {
         String mail = clean(email);
         if (mail.isEmpty()) return null;
-        if (mail.length() > 100 || !mail.matches("[^\\s@<>\"]+@[^\\s@<>\"]+\\.[^\\s@<>\"]+")) {
+        if (mail.length() > 100 || !mail.matches("[^\\s@<>\"]+@[^\\s@<>\".]+(\\.[^\\s@<>\".]+)+")) {
             throw new BankException("Enter a full email address, such as name@example.com, or leave it empty.");
         }
         return mail;
