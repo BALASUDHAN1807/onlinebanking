@@ -2,6 +2,8 @@
 
 An online banking web app built with Java 17, Jakarta Servlets, JSP and MySQL (or Postgres). Customers open accounts, log in with a password and a one-time code, deposit, withdraw, pay other people, and download statements.
 
+**Live demo: https://kdbank-demo.vercel.app** (register with made-up details; the login code is shown on the page, and the first visit can take a few seconds to wake up)
+
 It is a student project. It handles no real money and is not a real bank.
 
 ![Dashboard with accounts, recent transactions and the transfer form](docs/dashboard.png)
