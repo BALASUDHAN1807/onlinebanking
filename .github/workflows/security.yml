@@ -29,6 +29,11 @@ jobs:
       - uses: github/codeql-action/analyze@v3
         with:
           category: ${{ matrix.language }}
+          output: results
+      - name: Fail if anything was found
+        run: |
+          jq -r '.runs[].results[] | "\(.ruleId) \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' results/*.sarif | tee findings.txt
+          test ! -s findings.txt
 
   libraries:
     runs-on: ubuntu-latest
