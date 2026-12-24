@@ -13,15 +13,14 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.function.Executable;
 
 /**
- * Base for tests that need a real MySQL database. They run only when KDBANK_TEST_DB is "true",
+ * Base for tests that need a real MySQL database. Each test class carries the condition that
+ * skips it unless KDBANK_TEST_DB is "true" (JUnit does not inherit it from here). Run them
  * with the usual KDBANK_DB_ settings pointing at a database made just for tests.
  * Each test makes its own customers, so nothing has to be wiped.
  */
-@EnabledIfEnvironmentVariable(named = "KDBANK_TEST_DB", matches = "true")
 abstract class DatabaseTestBase {
     static final String PASSWORD = "a long enough one";
 

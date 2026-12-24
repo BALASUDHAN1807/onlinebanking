@@ -8,7 +8,9 @@ import com.kdbank.model.User;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+@EnabledIfEnvironmentVariable(named = "KDBANK_TEST_DB", matches = "true")
 class AuthServiceTest extends DatabaseTestBase {
     private final String username = newName();
     private final String phone = newPhone();
