@@ -17,7 +17,7 @@
           <input name="fullName" value="<c:out value='${param.fullName}'/>" maxlength="80" autocomplete="name" required>
         </label>
         <label>Mobile number
-          <input name="phone" value="<c:out value='${param.phone}'/>" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" title="10 digits, without +91" autocomplete="tel-national" required>
+          <input name="phone" value="<c:out value='${param.phone}'/>" inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="10 digits, without +91" autocomplete="tel-national" required>
           <small>10 digits, without +91. Your login codes go here.</small>
         </label>
         <label>Email (optional)

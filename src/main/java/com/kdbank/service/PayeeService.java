@@ -8,6 +8,7 @@ import com.kdbank.dao.PayeeDao;
 import com.kdbank.model.Account;
 import com.kdbank.model.Payee;
 import com.kdbank.util.AccountNumbers;
+import com.kdbank.util.Text;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,7 +31,7 @@ public final class PayeeService {
 
     public void add(int userId, String numberText, String nicknameText, String ip) {
         String number = numberText == null ? "" : numberText.replaceAll("\\s", "");
-        String nickname = nicknameText == null ? "" : nicknameText.strip();
+        String nickname = Text.oneLine(nicknameText);
         if (nickname.isEmpty() || nickname.length() > 40) throw new BankException("Enter a nickname of up to 40 characters.");
         if (!AccountNumbers.isValid(number)) {
             throw new BankException("That account number is not valid. Check the 12 digits for a typing mistake.");

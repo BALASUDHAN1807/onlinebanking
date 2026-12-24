@@ -1,6 +1,8 @@
 package com.kdbank.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.kdbank.model.Account;
 import com.kdbank.model.Transaction;
@@ -99,6 +101,27 @@ class BankServiceTest extends DatabaseTestBase {
         for (int i = 0; i < 3; i++) bank.transfer(asha, savings(asha).id(), current(asha).number(), "100", "", form);
         amount("900.00", savings(asha).balance());
         amount("600.00", current(asha).balance());
+    }
+
+    @Test
+    void aUsedFormCannotClaimADifferentPayment() {
+        String form = request();
+        assertTrue(bank.deposit(asha, savings(asha).id(), "500", form));
+        assertFalse(bank.deposit(asha, savings(asha).id(), "500.00", form));
+        refused("already used", () -> bank.withdraw(asha, savings(asha).id(), "500", form));
+        refused("already used", () -> bank.deposit(asha, savings(asha).id(), "501", form));
+        amount("1500.00", savings(asha).balance());
+    }
+
+    @Test
+    void theSameFormSentAtTheSameMomentPaysOnce() throws Exception {
+        int id = savings(asha).id();
+        String to = current(asha).number();
+        String form = request();
+        List<Callable<Boolean>> tasks = new ArrayList<>();
+        for (int i = 0; i < 20; i++) tasks.add(() -> bank.transfer(asha, id, to, "100", "", form));
+        assertEquals(1, countTrue(tasks));
+        amount("900.00", savings(asha).balance());
     }
 
     @Test

@@ -21,9 +21,12 @@ public class CashServlet extends BaseServlet {
         String amount = req.getParameter("amount");
         String requestId = req.getParameter("requestId");
         try {
-            if (deposit) app().bank.deposit(user(req).id(), accountId, amount, requestId);
-            else app().bank.withdraw(user(req).id(), accountId, amount, requestId);
-            success(req, Format.money(Money.parse(amount).orElseThrow()) + (deposit ? " deposited." : " withdrawn."));
+            boolean moved = deposit
+                    ? app().bank.deposit(user(req).id(), accountId, amount, requestId)
+                    : app().bank.withdraw(user(req).id(), accountId, amount, requestId);
+            success(req, moved
+                    ? Format.money(Money.parse(amount).orElseThrow()) + (deposit ? " deposited." : " withdrawn.")
+                    : REPEATED);
         } catch (BankException e) {
             error(req, e.getMessage());
         }

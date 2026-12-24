@@ -33,6 +33,9 @@ abstract class BaseServlet extends HttpServlet {
         res.sendRedirect(req.getContextPath() + path);
     }
 
+    /** What to say when the same form arrives twice. */
+    protected static final String REPEATED = "That was already done, so it was not repeated.";
+
     /** Messages that survive one redirect. */
     protected static void success(HttpServletRequest req, String message) {
         req.getSession().setAttribute("flashSuccess", message);

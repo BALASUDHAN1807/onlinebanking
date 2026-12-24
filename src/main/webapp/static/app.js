@@ -7,7 +7,7 @@ document.addEventListener('submit', (event) => {
   form.dataset.sent = 'yes';
 });
 
-// Coming back with the browser's back button makes the form usable again.
-window.addEventListener('pageshow', () => {
-  document.querySelectorAll('form[data-sent]').forEach((form) => delete form.dataset.sent);
+// A page brought back from memory by the back button has old balances and used forms, so load it again.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) window.location.reload();
 });

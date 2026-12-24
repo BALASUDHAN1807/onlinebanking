@@ -36,20 +36,8 @@
     <tracking-mode>COOKIE</tracking-mode>
   </session-config>
 
+  <!-- One friendly page for every error. The servers' own pages show versions and stack traces. -->
   <error-page>
-    <error-code>403</error-code>
-    <location>/WEB-INF/views/error.jsp</location>
-  </error-page>
-  <error-page>
-    <error-code>404</error-code>
-    <location>/WEB-INF/views/error.jsp</location>
-  </error-page>
-  <error-page>
-    <error-code>405</error-code>
-    <location>/WEB-INF/views/error.jsp</location>
-  </error-page>
-  <error-page>
-    <error-code>500</error-code>
     <location>/WEB-INF/views/error.jsp</location>
   </error-page>
 

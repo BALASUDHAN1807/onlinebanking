@@ -22,6 +22,7 @@ public final class Database implements AutoCloseable {
         cfg.setUsername(user);
         cfg.setPassword(password);
         cfg.setMaximumPoolSize(10);
+        cfg.setConnectionTimeout(10_000);
         cfg.setAutoCommit(false);
         // Every statement then sees the latest committed rows, which the daily-limit
         // check relies on after it has waited for a row lock.

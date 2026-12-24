@@ -23,9 +23,9 @@ public class TransferServlet extends BaseServlet {
         int from = id(req, "from");
         String amount = req.getParameter("amount");
         try {
-            app().bank.transfer(user(req).id(), from, req.getParameter("to"), amount, req.getParameter("note"),
-                    req.getParameter("requestId"));
-            success(req, Format.money(Money.parse(amount).orElseThrow()) + " sent.");
+            boolean moved = app().bank.transfer(user(req).id(), from, req.getParameter("to"), amount,
+                    req.getParameter("note"), req.getParameter("requestId"));
+            success(req, moved ? Format.money(Money.parse(amount).orElseThrow()) + " sent." : REPEATED);
             go(req, res, "/dashboard?account=" + from);
         } catch (BankException e) {
             req.setAttribute("error", e.getMessage());

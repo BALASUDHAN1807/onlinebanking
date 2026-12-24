@@ -59,7 +59,7 @@ To make one of your own users staff: `UPDATE users SET role = 'ADMIN' WHERE user
 | Paying twice by double-clicking | Each form carries a one-time id that the database accepts only once |
 | Negative or malformed amounts | Only positive amounts with up to two decimals are read |
 | Stolen passwords | Salted PBKDF2-SHA256 with 600,000 rounds, plus a one-time code |
-| Guessing passwords or codes | Five wrong attempts lock login for 15 minutes. Codes expire after 5 minutes and work once |
+| Guessing passwords or codes | Five wrong attempts lock login for 15 minutes, even when many guesses arrive at once. Codes expire after 5 minutes and work once |
 | Session hijacking | New session at login, HttpOnly cookies, 10-minute timeout, and a password change logs out other devices |
 | Forged forms (CSRF) | Every form needs a secret token |
 | Script injection (XSS) | Pages escape customer text, and a Content Security Policy blocks inline scripts |
@@ -89,7 +89,7 @@ src/test/java/                JUnit tests
 
 `mvn test` runs the tests that need no database. To include the database tests, make a separate database called `kdbank_test` from the same schema, then set `KDBANK_TEST_DB=true` and point `KDBANK_DB_URL` at it.
 
-GitHub Actions runs all of them on every push, then starts the app with both Jetty and Docker and runs `scripts/smoke_test.py` against each.
+GitHub Actions runs all of them on every push, then starts the app with both Jetty and Docker and runs `scripts/smoke_test.py` against each. A second workflow scans the code with CodeQL and the libraries with OSV-Scanner on every push and every Monday.
 
 ## Credits
 

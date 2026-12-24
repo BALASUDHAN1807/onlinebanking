@@ -107,6 +107,9 @@ for _ in range(2):
     asha.post("/deposit", "/dashboard", account=asha.ids[0], amount="50", requestId=form)
 check("the same form sent twice counts once", balance(asha) == "\u20b91,050.00")
 
+asha.post("/withdraw", "/dashboard", account=asha.ids[0], amount="50", requestId=form)
+check("a used form can't claim another payment", "already used" in asha.html and balance(asha) == "\u20b91,050.00")
+
 for path in ("/transfer", "/statement", "/payees", "/profile", "/statement?from=x&to=y&page=-4", "/transfer?from=abc"):
     check(f"{path} opens", asha.open(path) == 200)
 check("PDF statement", asha.open("/statement/download?format=pdf") == 200 and asha.raw.startswith(b"%PDF"))
@@ -128,6 +131,8 @@ check("customers can't see the staff page", asha.open("/admin") == 404)
 check("customers can't post staff actions", asha.post("/admin/freeze", "/dashboard", account=ravi.ids[0]) == 404)
 check("page templates aren't reachable", asha.open("/WEB-INF/views/admin.jsp") == 404)
 check("errors don't show code", asha.open("/deposit") == 405 and "Exception" not in asha.html)
+asha.open("/login?x=" + "A" * 20000)
+check("a broken request doesn't show the server's insides", "Exception" not in asha.html and "Apache Tomcat/" not in asha.html)
 check("nothing moved", balance(asha) == "\u20b91,050.00" and balance(ravi) == "\u20b91,300.00")
 
 guesser = Browser()

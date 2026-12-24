@@ -18,6 +18,10 @@ public class DashboardServlet extends BaseServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
         int userId = user(req).id();
         List<Account> accounts = app().bank.accountsOf(userId);
+        if (accounts.isEmpty()) {
+            go(req, res, "/profile");
+            return;
+        }
         int wanted = id(req, "account");
         Account open = accounts.stream().filter(a -> a.id() == wanted).findFirst().orElse(accounts.get(0));
         LocalDate today = app().bank.today();

@@ -9,6 +9,7 @@ import com.kdbank.model.Account;
 import com.kdbank.model.Kind;
 import com.kdbank.model.Transaction;
 import com.kdbank.util.Money;
+import com.kdbank.util.Text;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.sql.Connection;
@@ -18,6 +19,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Every movement of money goes through here. Each one checks that the account belongs to the
@@ -50,42 +52,44 @@ public final class BankService {
         return db.transaction(con -> owned(accounts.findById(con, accountId).orElse(null), userId));
     }
 
-    public void deposit(int userId, int accountId, String amountText, String requestId) {
+    /** Returns false if this exact form was already processed, in which case nothing moves again. */
+    public boolean deposit(int userId, int accountId, String amountText, String requestId) {
         BigDecimal amount = amount(amountText);
         if (amount.compareTo(MAX_DEPOSIT) > 0) {
             throw new BankException("You can deposit up to \u20B9" + Money.format(MAX_DEPOSIT) + " at a time.");
         }
         checkRequestId(requestId);
-        db.transaction(con -> {
+        return db.transaction(con -> {
             Account account = owned(accounts.lock(con, accountId).orElse(null), userId);
-            if (transactions.requestExists(con, accountId, requestId)) return null;
+            if (alreadyDone(con, accountId, requestId, Kind.DEPOSIT, amount, null)) return false;
             checkOpen(account);
             LocalDateTime now = LocalDateTime.now(clock);
             post(con, account, Kind.DEPOSIT, amount, null, null, null, newReference(now), requestId, now);
-            return null;
+            return true;
         });
     }
 
-    public void withdraw(int userId, int accountId, String amountText, String requestId) {
+    /** Returns false if this exact form was already processed. */
+    public boolean withdraw(int userId, int accountId, String amountText, String requestId) {
         BigDecimal amount = amount(amountText);
         checkRequestId(requestId);
-        db.transaction(con -> {
+        return db.transaction(con -> {
             Account account = owned(accounts.lock(con, accountId).orElse(null), userId);
-            if (transactions.requestExists(con, accountId, requestId)) return null;
+            if (alreadyDone(con, accountId, requestId, Kind.WITHDRAWAL, amount, null)) return false;
             LocalDateTime now = LocalDateTime.now(clock);
             checkCanPay(con, account, amount, now);
             post(con, account, Kind.WITHDRAWAL, amount, null, null, null, newReference(now), requestId, now);
-            return null;
+            return true;
         });
     }
 
-    /** Pays one of the customer's own accounts or a saved payee. */
-    public void transfer(int userId, int fromId, String toNumber, String amountText, String noteText,
+    /** Pays one of the customer's own accounts or a saved payee. Returns false if this form was already processed. */
+    public boolean transfer(int userId, int fromId, String toNumber, String amountText, String noteText,
                          String requestId) {
         BigDecimal amount = amount(amountText);
         String note = note(noteText);
         checkRequestId(requestId);
-        db.transaction(con -> {
+        return db.transaction(con -> {
             int toId = accounts.findByNumber(con, toNumber == null ? "" : toNumber)
                     .orElseThrow(() -> new BankException("Choose who to pay.")).id();
             if (fromId == toId) throw new BankException("Choose two different accounts.");
@@ -99,7 +103,7 @@ public final class BankService {
             if (to.userId() != userId && !payees.exists(con, userId, toId)) {
                 throw new BankException("Add this person as a payee before paying them.");
             }
-            if (transactions.requestExists(con, fromId, requestId)) return null;
+            if (alreadyDone(con, fromId, requestId, Kind.TRANSFER_OUT, amount, to.number())) return false;
             if (to.frozen()) throw new BankException("The receiving account can't take payments right now.");
 
             LocalDateTime now = LocalDateTime.now(clock);
@@ -110,7 +114,7 @@ public final class BankService {
             String fromName = own ? "own " + from.typeName().toLowerCase() : nameOf(con, userId);
             post(con, from, Kind.TRANSFER_OUT, amount, to.number(), toName, note, reference, requestId, now);
             post(con, to, Kind.TRANSFER_IN, amount, from.number(), fromName, note, reference, null, now);
-            return null;
+            return true;
         });
     }
 
@@ -130,6 +134,21 @@ public final class BankService {
         StringBuilder ref = new StringBuilder("KD").append(DateTimeFormatter.ofPattern("yyMMdd").format(now));
         for (int i = 0; i < 8; i++) ref.append(REFERENCE_CHARS.charAt(RANDOM.nextInt(REFERENCE_CHARS.length())));
         return ref.toString();
+    }
+
+    /**
+     * Each form carries a one-time id. The same id with the same details is a double click. The same id
+     * with different details is an old page being reused, and saying "done" for that would be a lie.
+     */
+    private boolean alreadyDone(Connection con, int accountId, String requestId, Kind kind, BigDecimal amount,
+                                String toNumber) throws SQLException {
+        Transaction earlier = transactions.findByRequest(con, accountId, requestId).orElse(null);
+        if (earlier == null) return false;
+        if (earlier.kind() == kind && earlier.amount().compareTo(amount) == 0
+                && Objects.equals(earlier.counterpartyNumber(), toNumber)) {
+            return true;
+        }
+        throw new BankException("That form was already used, so nothing was moved. Fill it in again.");
     }
 
     private void post(Connection con, Account account, Kind kind, BigDecimal amount, String otherNumber,
@@ -175,7 +194,7 @@ public final class BankService {
     }
 
     private static String note(String text) {
-        String note = text == null ? "" : text.strip().replaceAll("[\\p{Cntrl}\\s]+", " ");
+        String note = Text.oneLine(text);
         if (note.length() > 80) throw new BankException("Keep the note under 80 characters.");
         return note.isEmpty() ? null : note;
     }

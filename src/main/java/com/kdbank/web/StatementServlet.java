@@ -24,6 +24,10 @@ public class StatementServlet extends BaseServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
         int userId = user(req).id();
         List<Account> accounts = app().bank.accountsOf(userId);
+        if (accounts.isEmpty()) {
+            go(req, res, "/profile");
+            return;
+        }
         int accountId = req.getParameter("account") == null ? accounts.get(0).id() : id(req, "account");
         Account account;
         try {

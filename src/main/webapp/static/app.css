@@ -144,7 +144,7 @@ th:last-child, td:last-child { padding-right: 1.5rem; }
 .filter label { flex: 0 1 auto; }
 .pager { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1rem; }
 .files { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-left: auto; }
-.scroll { overflow-x: auto; }
+.scroll { position: relative; overflow-x: auto; }
 .grid td { white-space: nowrap; }
 .line { display: flex; justify-content: space-between; gap: 1rem; }
 .line button { min-width: 4.5rem; }

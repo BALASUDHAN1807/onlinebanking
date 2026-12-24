@@ -12,6 +12,7 @@ import com.kdbank.model.Transaction;
 import com.kdbank.model.User;
 import com.kdbank.util.AccountNumbers;
 import com.kdbank.util.Passwords;
+import com.kdbank.util.Text;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -25,6 +26,7 @@ import java.util.Optional;
 /** Registration, the two login steps, and password changes. */
 public final class AuthService {
     static final int MAX_FAILURES = 5;
+    static final int MAX_PASSWORD = 128;
     static final Duration LOCK_TIME = Duration.ofMinutes(15);
     static final String WRONG_LOGIN =
             "Those details don't match. After 5 wrong attempts, login is locked for 15 minutes.";
@@ -74,19 +76,11 @@ public final class AuthService {
     public User checkPassword(String login, String password, String ip) {
         String typed = clean(login).toLowerCase(Locale.ROOT);
         Optional<User> found = db.transaction(con -> users.findByLogin(con, typed));
-        boolean matches = Passwords.matches(password == null ? "" : password,
-                found.map(User::passwordHash).orElse(dummyHash));
-        if (found.isEmpty()) throw new BankException(WRONG_LOGIN);
-        User user = found.get();
-        if (user.lockedAt(LocalDateTime.now(clock))) {
-            record(user.id(), "LOGIN_REFUSED", "Login is locked", ip);
+        boolean matches = matches(password, found.map(User::passwordHash).orElse(dummyHash));
+        if (found.isEmpty() || attempt(found.get().id(), matches, "Wrong password", ip) != Attempt.ACCEPTED) {
             throw new BankException(WRONG_LOGIN);
         }
-        if (!matches) {
-            countFailure(user.id(), "Wrong password", ip);
-            throw new BankException(WRONG_LOGIN);
-        }
-        return user;
+        return found.get();
     }
 
     /** Step two. Returns the user once the code is right. */
@@ -94,12 +88,12 @@ public final class AuthService {
         OtpChallenge.Result result = challenge.check(typed);
         if (result == OtpChallenge.Result.DEAD) throw new LoginExpiredException();
         if (result == OtpChallenge.Result.WRONG) {
-            countFailure(challenge.userId(), "Wrong code", ip);
+            attempt(challenge.userId(), false, "Wrong code", ip);
             throw new BankException("That code is not right. Check it and try again.");
         }
         LocalDateTime now = LocalDateTime.now(clock);
         return db.transaction(con -> {
-            User user = users.findById(con, challenge.userId()).orElseThrow(LoginExpiredException::new);
+            User user = users.lock(con, challenge.userId()).orElseThrow(LoginExpiredException::new);
             if (user.lockedAt(now)) throw new LoginExpiredException();
             users.clearFailures(con, user.id());
             audit.add(con, user.id(), "LOGIN", null, ip, now);
@@ -119,13 +113,9 @@ public final class AuthService {
 
     /** Returns the new session version, so the device that changed the password can stay signed in. */
     public int changePassword(User user, String current, String next, String ip) {
-        if (user.lockedAt(LocalDateTime.now(clock))) {
-            throw new BankException("Too many wrong attempts. Try again in 15 minutes.");
-        }
-        if (!Passwords.matches(current == null ? "" : current, user.passwordHash())) {
-            countFailure(user.id(), "Wrong current password", ip);
-            throw new BankException("The current password is not right.");
-        }
+        Attempt attempt = attempt(user.id(), matches(current, user.passwordHash()), "Wrong current password", ip);
+        if (attempt == Attempt.LOCKED) throw new BankException("Too many wrong attempts. Try again in 15 minutes.");
+        if (attempt == Attempt.WRONG) throw new BankException("The current password is not right.");
         checkNewPassword(next, user.username(), user.phone());
         if (next.equals(current)) throw new BankException("Choose a password different from the current one.");
         String hash = Passwords.hash(next);
@@ -160,24 +150,35 @@ public final class AuthService {
                 BankService.newReference(now), now), null);
     }
 
-    private void countFailure(int userId, String detail, String ip) {
+    private enum Attempt { ACCEPTED, WRONG, LOCKED }
+
+    /**
+     * Settles one password or code attempt while holding the user's row. Checking a password is slow,
+     * so many guesses can be in flight at once. Looking at the lock only here, one attempt at a time,
+     * means a burst of parallel guesses still gets no more than five tries.
+     */
+    private Attempt attempt(int userId, boolean correct, String detail, String ip) {
         LocalDateTime now = LocalDateTime.now(clock);
-        db.transaction(con -> {
+        return db.transaction(con -> {
+            User user = users.lock(con, userId).orElseThrow(LoginExpiredException::new);
+            if (user.lockedAt(now)) {
+                audit.add(con, userId, "LOGIN_REFUSED", "Login is locked", ip, now);
+                return Attempt.LOCKED;
+            }
+            if (correct) return Attempt.ACCEPTED;
             users.countFailure(con, userId, MAX_FAILURES, now.plus(LOCK_TIME));
             audit.add(con, userId, "LOGIN_FAILED", detail, ip, now);
-            return null;
+            return Attempt.WRONG;
         });
     }
 
-    private void record(int userId, String event, String detail, String ip) {
-        db.transaction(con -> {
-            audit.add(con, userId, event, detail, ip, LocalDateTime.now(clock));
-            return null;
-        });
+    private static boolean matches(String typed, String hash) {
+        boolean plausible = typed != null && typed.length() <= MAX_PASSWORD;
+        return Passwords.matches(plausible ? typed : "", hash) && plausible;
     }
 
     private static void checkNewPassword(String password, String username, String phone) {
-        if (password == null || password.length() < 10 || password.length() > 128) {
+        if (password == null || password.length() < 10 || password.length() > MAX_PASSWORD) {
             throw new BankException("Use a password of 10 to 128 characters.");
         }
         String lower = password.toLowerCase(Locale.ROOT);
@@ -199,7 +200,7 @@ public final class AuthService {
     }
 
     private static String clean(String text) {
-        return text == null ? "" : text.strip().replaceAll("\\s+", " ");
+        return Text.oneLine(text);
     }
 
     /** The code has expired or been used up, so the person has to start the login again. */

@@ -6,6 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.kdbank.model.User;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -40,6 +46,31 @@ class AuthServiceTest extends DatabaseTestBase {
         refused("don't match", () -> auth.checkPassword(username, PASSWORD, "test"));
         clock.advance(Duration.ofMinutes(16));
         auth.checkPassword(username, PASSWORD, "test");
+    }
+
+    @Test
+    void aBurstOfParallelGuessesGetsNoExtraTries() throws Exception {
+        User user = auth.checkPassword(username, PASSWORD, "test");
+        ExecutorService pool = Executors.newFixedThreadPool(20);
+        try {
+            List<Callable<Boolean>> guesses = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                guesses.add(() -> {
+                    try {
+                        auth.checkPassword(username, "wrong password", "test");
+                        return true;
+                    } catch (BankException e) {
+                        return false;
+                    }
+                });
+            }
+            for (Future<Boolean> guess : pool.invokeAll(guesses)) assertFalse(guess.get());
+        } finally {
+            pool.shutdown();
+        }
+        long counted = auth.recentActivity(user.id()).stream().filter(e -> e.event().equals("LOGIN_FAILED")).count();
+        assertTrue(counted <= 5, "guesses counted: " + counted);
+        refused("don't match", () -> auth.checkPassword(username, PASSWORD, "test"));
     }
 
     @Test

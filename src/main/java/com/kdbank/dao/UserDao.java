@@ -35,6 +35,14 @@ public final class UserDao {
         }
     }
 
+    /** Reads the row and holds it until the transaction ends, so parallel login attempts take turns. */
+    public Optional<User> lock(Connection con, int id) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement("SELECT * FROM users WHERE id=? FOR UPDATE")) {
+            ps.setInt(1, id);
+            return first(ps);
+        }
+    }
+
     /** Looks a person up by what they typed on the login page: username or mobile number. */
     public Optional<User> findByLogin(Connection con, String login) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement("SELECT * FROM users WHERE username=? OR phone=?")) {

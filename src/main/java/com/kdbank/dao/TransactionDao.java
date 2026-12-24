@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public final class TransactionDao {
     /** requestId is null for lines the customer did not submit, such as the receiving side of a transfer. */
@@ -32,13 +33,13 @@ public final class TransactionDao {
         }
     }
 
-    public boolean requestExists(Connection con, int accountId, String requestId) throws SQLException {
+    public Optional<Transaction> findByRequest(Connection con, int accountId, String requestId) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
-                "SELECT 1 FROM transactions WHERE account_id=? AND request_id=?")) {
+                "SELECT * FROM transactions WHERE account_id=? AND request_id=?")) {
             ps.setInt(1, accountId);
             ps.setString(2, requestId);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next();
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         }
     }

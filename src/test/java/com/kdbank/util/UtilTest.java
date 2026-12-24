@@ -46,6 +46,13 @@ class UtilTest {
     }
 
     @Test
+    void typedTextCannotHideOrReverseItself() {
+        assertEquals("Asha K", Text.oneLine("  Asha\u0000\n K\u202E "));
+        assertEquals("\u0B95\u0BCD\u200C\u0BB7", Text.oneLine("\u0B95\u0BCD\u200C\u0BB7"));
+        assertEquals("", Text.oneLine(null));
+    }
+
+    @Test
     void passwordsAreSaltedAndChecked() {
         String one = Passwords.hash("correct horse");
         assertNotEquals(one, Passwords.hash("correct horse"));

@@ -4,7 +4,7 @@
 <c:set var="root" value="${pageContext.request.contextPath}"/>
 <t:page title="Staff" tab="admin">
   <h1>Customers</h1>
-  <div class="scroll sheet">
+  <div class="scroll sheet" role="region" aria-label="Customer list" tabindex="0">
     <table class="grid">
       <thead><tr><th scope="col">Customer</th><th scope="col">Mobile</th><th scope="col">Login</th><th scope="col">Accounts</th></tr></thead>
       <tbody>
@@ -40,7 +40,7 @@
     </table>
   </div>
   <h2>Audit log</h2>
-  <div class="scroll sheet">
+  <div class="scroll sheet" role="region" aria-label="Audit log" tabindex="0">
     <table class="grid">
       <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Event</th><th scope="col">Detail</th><th scope="col">IP address</th></tr></thead>
       <tbody>
