@@ -2,8 +2,15 @@ package com.kdbank.config;
 
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Arrays;
+import java.util.List;
 
 /** Connection pool, plus one place that knows how to commit and roll back. */
 public final class Database implements AutoCloseable {
@@ -22,6 +29,8 @@ public final class Database implements AutoCloseable {
         cfg.setUsername(user);
         cfg.setPassword(password);
         cfg.setMaximumPoolSize(10);
+        cfg.setMinimumIdle(1);
+        cfg.setMaxLifetime(300_000);   // cloud databases drop connections that stay open for long
         cfg.setConnectionTimeout(10_000);
         cfg.setAutoCommit(false);
         // Every statement then sees the latest committed rows, which the daily-limit
@@ -55,6 +64,34 @@ public final class Database implements AutoCloseable {
             }
         } catch (SQLException e) {
             throw new DatabaseException(e);
+        }
+    }
+
+    /** Creates any missing tables. Safe to run on every start, and when two servers start together. */
+    public void createTables() {
+        transaction(con -> {
+            try (Statement st = con.createStatement()) {
+                st.execute("SELECT GET_LOCK('kdbank_schema', 60)");
+                try {
+                    for (String sql : schema()) st.execute(sql);
+                } finally {
+                    st.execute("SELECT RELEASE_LOCK('kdbank_schema')");
+                }
+            }
+            return null;
+        });
+    }
+
+    /** The CREATE TABLE statements of database/schema.sql, which the build copies next to the classes. */
+    static List<String> schema() {
+        try (InputStream in = Database.class.getResourceAsStream("/schema.sql")) {
+            String sql = new String(in.readAllBytes(), StandardCharsets.UTF_8).replaceAll("--[^\\n]*", "");
+            return Arrays.stream(sql.split(";")).map(String::strip)
+                    .filter(s -> s.startsWith("CREATE TABLE "))
+                    .map(s -> s.replaceFirst("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS "))
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 

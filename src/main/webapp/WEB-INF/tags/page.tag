@@ -48,6 +48,7 @@
     <footer>
       <div class="container">
         <p>&copy; ${kd:year()} KDBank. All rights reserved.</p>
+        <p class="muted-text">Student demo project, not a real bank. Please don't enter real personal details.</p>
       </div>
     </footer>
   </body>

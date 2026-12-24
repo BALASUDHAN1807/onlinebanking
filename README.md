@@ -50,6 +50,20 @@ In demo mode (`KDBANK_DEMO_MODE=true`) the login code is shown on the page. To s
 
 To make one of your own users staff: `UPDATE users SET role = 'ADMIN' WHERE username = 'yourname';`
 
+## Put it online
+
+The Dockerfile runs on any host that takes containers, including Vercel. The app needs a MySQL-compatible database, such as TiDB Cloud's free plan. Set these on the host:
+
+| Setting | Value |
+|---|---|
+| `KDBANK_DB_URL`, `KDBANK_DB_USER`, `KDBANK_DB_PASSWORD` | Your database. TiDB Cloud's Vercel integration sets `TIDB_*` instead, and those work too |
+| `KDBANK_DB_SETUP` | `true`, to create the tables on the first start |
+| `KDBANK_COOKIE_SECURE` | `true` |
+| `KDBANK_DEMO_MODE` | `true` shows login codes on the page. Use `false` with an SMS provider for anything real |
+| `PORT` | `8080` |
+
+In Docker, logins are kept in the database instead of memory, so the host can start and stop copies of the app freely. Never load `demo-data.sql` online, because its staff password is public.
+
 ## Security
 
 | Risk | What the app does |
@@ -71,6 +85,7 @@ Not covered: the app has no request limit per IP address, and anyone who knows a
 
 ```
 database/                     schema and sample data
+docker/                       Tomcat settings for Docker and the cloud
 scripts/smoke_test.py         uses the running app like a browser, then attacks it
 src/main/java/com/kdbank/
   config/                     settings, connection pool, start-up
@@ -89,4 +104,4 @@ src/test/java/                JUnit tests
 
 `mvn test` runs the tests that need no database. To include the database tests, make a separate database called `kdbank_test` from the same schema, then set `KDBANK_TEST_DB=true` and point `KDBANK_DB_URL` at it.
 
-GitHub Actions runs all of them on every push, then starts the app with both Jetty and Docker and runs `scripts/smoke_test.py` against each. A second workflow scans the code with CodeQL and the libraries with OSV-Scanner on every push and every Monday.
+GitHub Actions runs all of them on every push, then starts the app with Jetty, with Docker, and as two copies sharing a TiDB database, and runs `scripts/smoke_test.py` against each. A second workflow scans the code with CodeQL and the libraries with OSV-Scanner on every push and every Monday.

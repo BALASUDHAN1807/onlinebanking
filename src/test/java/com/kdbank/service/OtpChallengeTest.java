@@ -18,45 +18,45 @@ class OtpChallengeTest {
     @Test
     void worksOnce() {
         String code = otp.code();
-        assertEquals(Result.CORRECT, otp.check(code));
-        assertEquals(Result.DEAD, otp.check(code));
+        assertEquals(Result.CORRECT, otp.check(code, clock));
+        assertEquals(Result.DEAD, otp.check(code, clock));
     }
 
     @Test
     void expiresAfterFiveMinutes() {
         clock.advance(Duration.ofMinutes(5).plusSeconds(1));
-        assertEquals(Result.DEAD, otp.check(otp.code()));
+        assertEquals(Result.DEAD, otp.check(otp.code(), clock));
     }
 
     @Test
     void diesAfterFiveWrongTries() {
-        for (int i = 0; i < 5; i++) assertEquals(Result.WRONG, otp.check(wrong()));
-        assertEquals(Result.DEAD, otp.check(otp.code()));
+        for (int i = 0; i < 5; i++) assertEquals(Result.WRONG, otp.check(wrong(), clock));
+        assertEquals(Result.DEAD, otp.check(otp.code(), clock));
     }
 
     @Test
     void askingAgainGivesNoExtraTries() {
-        for (int i = 0; i < 4; i++) otp.check(wrong());
+        for (int i = 0; i < 4; i++) otp.check(wrong(), clock);
         clock.advance(Duration.ofMinutes(1));
-        otp.resend();
-        assertEquals(Result.WRONG, otp.check(wrong()));
-        assertEquals(Result.DEAD, otp.check(otp.code()));
+        otp.resend(clock);
+        assertEquals(Result.WRONG, otp.check(wrong(), clock));
+        assertEquals(Result.DEAD, otp.check(otp.code(), clock));
     }
 
     @Test
     void resendingIsLimited() {
-        assertThrows(BankException.class, otp::resend);
+        assertThrows(BankException.class, () -> otp.resend(clock));
         for (int i = 0; i < 3; i++) {
             clock.advance(Duration.ofSeconds(31));
-            otp.resend();
+            otp.resend(clock);
         }
         clock.advance(Duration.ofSeconds(31));
-        assertThrows(BankException.class, otp::resend);
+        assertThrows(BankException.class, () -> otp.resend(clock));
     }
 
     @Test
     void nonsenseIsJustWrong() {
-        assertEquals(Result.WRONG, otp.check("abc"));
-        assertEquals(Result.WRONG, otp.check(null));
+        assertEquals(Result.WRONG, otp.check("abc", clock));
+        assertEquals(Result.WRONG, otp.check(null, clock));
     }
 }

@@ -1,15 +1,18 @@
 package com.kdbank.service;
 
+import java.io.Serializable;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 
 /**
- * One OTP waiting to be typed. It lives in the server's session memory and never reaches the
- * browser. It works once, for five minutes, and for at most five attempts.
+ * One OTP waiting to be typed. It is kept in the server-side session and never reaches the browser.
+ * It works once, for five minutes, and for at most five attempts. It holds only plain values,
+ * because on a cloud host the session is stored in the database between requests.
  */
-public final class OtpChallenge {
+public final class OtpChallenge implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     public enum Result { CORRECT, WRONG, DEAD }
 
     static final Duration LIFETIME = Duration.ofMinutes(5);
@@ -19,16 +22,14 @@ public final class OtpChallenge {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final int userId;
-    private final Clock clock;
     private String code;
-    private Instant sentAt;
+    private long sentAt;
     private int sends;
     private int attempts;
 
     public OtpChallenge(int userId, Clock clock) {
         this.userId = userId;
-        this.clock = clock;
-        renew();
+        renew(clock);
     }
 
     public int userId() {
@@ -40,18 +41,18 @@ public final class OtpChallenge {
     }
 
     /** Makes a new code. Attempts are not reset, so asking again gives no extra guesses. */
-    public synchronized void resend() {
+    public synchronized void resend(Clock clock) {
         if (sends >= MAX_SENDS) {
             throw new BankException("Too many codes requested. Log in again to get a new one.");
         }
-        if (clock.instant().isBefore(sentAt.plus(RESEND_GAP))) {
+        if (clock.millis() < sentAt + RESEND_GAP.toMillis()) {
             throw new BankException("Wait 30 seconds before asking for another code.");
         }
-        renew();
+        renew(clock);
     }
 
-    public synchronized Result check(String typed) {
-        if (code == null || attempts >= MAX_ATTEMPTS || clock.instant().isAfter(sentAt.plus(LIFETIME))) {
+    public synchronized Result check(String typed, Clock clock) {
+        if (code == null || attempts >= MAX_ATTEMPTS || clock.millis() > sentAt + LIFETIME.toMillis()) {
             return Result.DEAD;
         }
         attempts++;
@@ -62,9 +63,9 @@ public final class OtpChallenge {
         return Result.WRONG;
     }
 
-    private void renew() {
+    private void renew(Clock clock) {
         code = String.format("%06d", RANDOM.nextInt(1_000_000));
-        sentAt = clock.instant();
+        sentAt = clock.millis();
         sends++;
     }
 }

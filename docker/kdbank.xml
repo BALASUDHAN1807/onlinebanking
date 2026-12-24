@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  How Tomcat runs KDBank in Docker and in the cloud. It replaces META-INF/context.xml there.
+  A cloud host starts and stops copies of the app at any moment, so a login can't live in one
+  copy's memory. Tomcat loads the session from the database before each request and saves it after.
+-->
+<Context>
+  <CookieProcessor sameSiteCookies="lax"/>
+
+  <Resource name="jdbc/sessions" auth="Container" type="javax.sql.DataSource"
+            driverClassName="${KDBANK_DB_DRIVER:-com.mysql.cj.jdbc.Driver}"
+            url="${KDBANK_DB_URL}" username="${KDBANK_DB_USER}" password="${KDBANK_DB_PASSWORD}"
+            maxTotal="8" maxIdle="2" maxWaitMillis="10000" maxConnLifetimeMillis="300000"
+            testOnBorrow="true" validationQueryTimeout="5" logExpiredConnections="false"/>
+
+  <!-- Styles and scripts need no login, so they skip the database -->
+  <Valve className="org.apache.catalina.valves.PersistentValve" filter=".*/static/.*"/>
+  <Manager className="org.apache.catalina.session.PersistentManager"
+           maxIdleBackup="-1" maxIdleSwap="-1" minIdleSwap="-1" saveOnRestart="true"
+           sessionAttributeValueClassNameFilter="java\.lang\.(String|Integer|Long|Boolean|Number)|com\.kdbank\.service\.OtpChallenge">
+    <Store className="org.apache.catalina.session.DataSourceStore"
+           dataSourceName="jdbc/sessions" localDataSource="true" sessionTable="tomcat_sessions"
+           sessionIdCol="session_id" sessionAppCol="app_name" sessionDataCol="session_data"
+           sessionValidCol="valid_session" sessionMaxInactiveCol="max_inactive"
+           sessionLastAccessedCol="last_access"/>
+  </Manager>
+</Context>

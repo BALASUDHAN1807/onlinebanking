@@ -5,6 +5,9 @@ KDBANK_DB_URL=jdbc:mysql://localhost:3306/kdbank
 KDBANK_DB_USER=root
 KDBANK_DB_PASSWORD=
 
+# true creates any missing tables when the app starts, so schema.sql need not be run by hand.
+KDBANK_DB_SETUP=false
+
 # true shows the login code on the page instead of sending an SMS. Only for trying the app yourself.
 KDBANK_DEMO_MODE=true
 

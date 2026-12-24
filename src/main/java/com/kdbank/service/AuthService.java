@@ -85,7 +85,7 @@ public final class AuthService {
 
     /** Step two. Returns the user once the code is right. */
     public User checkOtp(OtpChallenge challenge, String typed, String ip) {
-        OtpChallenge.Result result = challenge.check(typed);
+        OtpChallenge.Result result = challenge.check(typed, clock);
         if (result == OtpChallenge.Result.DEAD) throw new LoginExpiredException();
         if (result == OtpChallenge.Result.WRONG) {
             attempt(challenge.userId(), false, "Wrong code", ip);

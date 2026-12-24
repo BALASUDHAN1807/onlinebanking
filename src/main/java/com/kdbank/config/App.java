@@ -24,6 +24,7 @@ public final class App implements AutoCloseable {
     public App(AppConfig config) {
         clock = Clock.system(ZONE);
         db = Database.from(config);
+        if (config.isOn("KDBANK_DB_SETUP")) db.createTables();
         auth = new AuthService(db, clock);
         bank = new BankService(db, clock);
         payees = new PayeeService(db, clock);

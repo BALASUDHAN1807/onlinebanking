@@ -64,6 +64,17 @@ CREATE TABLE payees (
   UNIQUE KEY uq_payee (user_id, account_id)
 );
 
+-- Logins, when the app runs in Docker or the cloud. Tomcat reads and writes this table itself.
+CREATE TABLE tomcat_sessions (
+  session_id    VARCHAR(100) NOT NULL PRIMARY KEY,
+  app_name      VARCHAR(255) NULL,
+  session_data  MEDIUMBLOB   NULL,
+  valid_session CHAR(1)      NOT NULL,
+  max_inactive  INT          NOT NULL,
+  last_access   BIGINT       NOT NULL,
+  KEY ix_app (app_name)
+);
+
 CREATE TABLE audit_log (
   id         BIGINT AUTO_INCREMENT PRIMARY KEY,
   user_id    INT          NULL,

@@ -35,7 +35,7 @@ public class OtpServlet extends BaseServlet {
         }
         try {
             if (req.getServletPath().equals("/otp/resend")) {
-                otp.resend();
+                otp.resend(app().clock);
                 app().otpSender.send(app().auth.phoneOf(otp.userId()), otp.code());
                 success(req, "A new code is on its way.");
                 go(req, res, "/otp");
